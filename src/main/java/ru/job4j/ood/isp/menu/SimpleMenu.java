@@ -8,25 +8,51 @@ public class SimpleMenu implements Menu {
 
     @Override
     public boolean add(String parentName, String childName, ActionDelegate actionDelegate) {
-   /*  добавьте реализацию*/
-        return  false;
+        if (parentName == ROOT) {
+            rootElements.add(new SimpleMenuItem(childName, actionDelegate));
+            return true;
+        }
+        return findItem(parentName)
+                .map(itemInfo -> {
+                    itemInfo.menuItem.getChildren().add(new SimpleMenuItem(childName, actionDelegate));
+                    return true;
+                })
+                .orElse(false);
     }
 
     @Override
     public Optional<MenuItemInfo> select(String itemName) {
-        /*  добавьте реализацию*/
-        return null;
+        return findItem(itemName)
+                .map(itemInfo -> new MenuItemInfo(itemInfo.menuItem, itemInfo.number));
     }
 
     @Override
     public Iterator<MenuItemInfo> iterator() {
-        /*  добавьте реализацию*/
-        return null;
+        return new Iterator<>() {
+            DFSIterator iterator = new DFSIterator();
+
+            @Override
+            public boolean hasNext() {
+                return iterator.hasNext();
+            }
+
+            @Override
+            public MenuItemInfo next() {
+                ItemInfo currentItemInfo = iterator.next();
+                return new MenuItemInfo(currentItemInfo.menuItem, currentItemInfo.number);
+            }
+        };
     }
 
     private Optional<ItemInfo> findItem(String name) {
-        /*  добавьте реализацию*/
-        return null;
+        DFSIterator iterator = new DFSIterator();
+        while (iterator.hasNext()) {
+            ItemInfo current = iterator.next();
+            if (name.equals(current.menuItem.getName())) {
+                return Optional.of(current);
+            }
+        }
+        return Optional.empty();
     }
 
     private static class SimpleMenuItem implements MenuItem {
@@ -84,9 +110,11 @@ public class SimpleMenu implements Menu {
             String lastNumber = numbers.removeFirst();
             List<MenuItem> children = current.getChildren();
             int currentNumber = children.size();
-            for (var i = children.listIterator(children.size()); i.hasPrevious();) {
-                stack.addFirst(i.previous());
-                numbers.addFirst(lastNumber.concat(String.valueOf(currentNumber--)).concat("."));
+            for (var i = children.listIterator(children.size()); i.hasPrevious(); ) {
+                MenuItem currentMenuItem = i.previous();
+                stack.addFirst(currentMenuItem);
+                String number = lastNumber.concat(String.valueOf(currentNumber--)).concat(".");
+                numbers.addFirst(" ".concat(number));
             }
             return new ItemInfo(current, lastNumber);
         }
